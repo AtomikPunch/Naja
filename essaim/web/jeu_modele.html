@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>La ruche qui trade</title>
+<meta name="claude:search" content="Jeu éducatif en français sur le trading, dans une ruche illustrée jaune miel. On joue la reine d'un essaim d'agents : deviner le sens de vrais graphiques contre un singe, doser la taille d'un pari, décider à la place des agents, éviter le piège du surapprentissage, calculer le capital pour 10 euros par jour. Quiz et simulateurs, six pots de miel à gagner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#ffc531,#2a1608);--encre:light-dark(#2a1608,#fff1d6);--carte:light-dark(#fff,#3a2212);--doux:light-dark(#6d4b2f,#d9b98f);--trait:light-dark(#ecd9b8,#5b3a20);--alveole:light-dark(#f2ae12,#3d2411);--alv2:light-dark(#ffd669,#4d2f17);--bleu:light-dark(#2f4bd8,#93a3ff);--surbleu:light-dark(#fff,#1a0f05);--gain:light-dark(#087a5a,#4fd0a8);--perte:light-dark(#b83a08,#ff9a6b);--s1:light-dark(#2f4bd8,#7488f5);--s2:light-dark(#c2410c,#e8702f);--s3:light-dark(#0a9a74,#24b08b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,52px)}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px}
+p{margin:0;max-width:66ch}.doux{color:var(--doux)}b{font-weight:800}
+header{position:sticky;top:0;z-index:5;background:var(--fond);border-bottom:2px solid var(--encre);display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;padding:8px max(4vw,16px)}
+header strong{font:400 20px "Lilita One",system-ui;white-space:nowrap}
+nav{display:flex;gap:4px;margin-left:auto}nav button{width:38px;min-height:44px;padding:0;border:0;background:none;color:var(--encre)}
+nav svg{display:block;width:34px;height:38px;margin:auto}nav polygon{fill:var(--alv2);stroke:var(--encre);stroke-width:2}nav text{font:800 15px Nunito,system-ui;fill:var(--encre)}nav .plein polygon{fill:var(--encre)}nav .plein text{fill:var(--fond)}nav .ici polygon{fill:var(--bleu)}nav .ici text{fill:var(--surbleu)}
+main{max-width:1180px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 64px}
+section{display:none;gap:22px}section.vue{display:grid}
+.carte{background:var(--carte);border-radius:22px;padding:clamp(16px,2.4vw,28px);display:grid;gap:14px;align-content:start}
+.deux{display:grid;gap:22px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.pile{display:grid;gap:12px;align-content:start}
+button{font:800 16px Nunito,system-ui,sans-serif;min-height:46px;border-radius:14px;border:2px solid var(--encre);background:var(--carte);color:var(--encre);padding:8px 18px;cursor:pointer}
+button.fort{background:var(--bleu);border-color:var(--bleu);color:var(--surbleu)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+.rang{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gros{font:400 clamp(30px,4.6vw,46px)/1 "Lilita One",system-ui;font-variant-numeric:tabular-nums}
+.gain{color:var(--gain)}.perte{color:var(--perte)}
+.quiz{background:var(--alv2);border-radius:22px;padding:clamp(16px,2.4vw,28px);display:grid;gap:12px}
+.quiz .choix{display:grid;gap:10px}.quiz .choix button{text-align:left;font-weight:700}.quiz button.ok{background:var(--gain);color:var(--surbleu);border-color:var(--gain);opacity:1}.quiz button.non{background:var(--perte);color:var(--surbleu);border-color:var(--perte);opacity:1}
+.barre{display:grid;grid-template-columns:minmax(84px,120px) minmax(0,1fr) 84px;gap:10px;align-items:center}
+.barre i{display:block;height:18px;border-radius:0 5px 5px 0;min-width:2px}.barre span:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+svg{display:block;width:100%}svg text{font-family:Nunito,system-ui,sans-serif}
+label{font-weight:800;display:grid;gap:6px}input[type=range]{width:100%;height:32px;accent-color:var(--bleu)}
+textarea,select{font:16px Nunito,system-ui;width:100%;min-height:46px;border:2px solid var(--encre);border-radius:14px;padding:10px;background:var(--carte);color:var(--encre)}textarea{min-height:110px;resize:vertical}
+details{border-top:1px solid var(--trait);padding-top:10px}summary{cursor:pointer;font-weight:800;min-height:32px}
+.avis{display:grid;gap:4px;border-top:1px solid var(--trait);padding-top:12px}.avis:first-child{border:0;padding:0}
+.jauge{height:12px;border-radius:6px;background:var(--trait);position:relative}.jauge i{position:absolute;top:0;bottom:0;border-radius:4px}.centre::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--encre)}
+#scene{border-radius:26px;overflow:hidden;background:var(--alveole)}#scene g[tabindex]{cursor:pointer;outline:none}#scene g[tabindex]:hover .hex,#scene g[tabindex]:focus-visible .hex,#scene g.choisi .hex{fill:var(--carte)}
+.hex{fill:var(--alv2);stroke:var(--fond);stroke-width:5}.etq{font-weight:800;fill:var(--encre);text-anchor:middle}
+.aile{transform-box:fill-box;transform-origin:50% 100%;animation:bat .5s ease-in-out infinite alternate}@keyframes bat{to{transform:scaleX(.82)}}
+#p-next{display:block;margin-top:12px}
+.mois{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;height:150px}.mois div{display:grid;grid-template-rows:75px 75px}.mois i{display:block;align-self:end;border-radius:4px 4px 0 0;background:var(--s3)}.mois i.b{grid-row:2;align-self:start;border-radius:0 0 4px 4px;background:var(--s2)}
+label.idee{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--trait);font-weight:400;cursor:pointer}.idee:first-child{border:0}.idee input{width:22px;height:22px;accent-color:var(--bleu);margin:2px 0}
+@media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){header strong{display:none}header{justify-content:center}nav{margin:0}.barre{grid-template-columns:78px minmax(0,1fr) 76px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.aile{animation:none}}
+</style></head><body>
+<header><strong>La ruche qui trade</strong><nav aria-label="Étapes"></nav><span id="pots" aria-live="polite" style="font-weight:800;white-space:nowrap"></span></header>
+<main>
+<section id="ruche">
+  <h1>Tu es la reine. Ta ruche veut gagner 10 € par jour.</h1>
+  <div class="deux"><div id="scene"></div><div class="carte" id="fiche" aria-live="polite"></div></div>
+  <div class="rang"><button class="fort" data-va="paris">Commencer</button><p>Six étapes, six pots de miel, environ 15 minutes. Les prix, les rapports et les résultats viennent du vrai système, en argent fictif. Les simulations sont signalées.</p></div>
+</section>
+
+<section id="paris"><h2>Monte ou descend ? Toi contre le singe</h2>
+  <p>Voici de vrais prix des dernières semaines, tirés au hasard. Chaque barre est une heure. Le singe, lui, tire à pile ou face. Chaque pari risque 15 €.</p>
+  <div class="deux"><div class="carte"><div class="rang"><h3 id="p-titre"></h3><span class="doux" id="p-tour"></span></div><svg id="p-svg" height="300" role="img" aria-label="Graphique de prix"></svg>
+  <div class="rang" id="p-boutons"><button class="fort" data-p="achat">Ça monte</button><button class="fort" data-p="vente">Ça descend</button><button data-p="passe">Je passe</button></div><p id="p-mot" aria-live="polite"></p></div>
+  <div class="carte"><h3>Le score</h3><div id="p-score" class="pile"></div><p class="doux">Les frais (écart entre prix d’achat et de vente, glissement, nuits) sont payés à chaque pari, gagné ou perdu. Ils sont déjà comptés dans ton score. Passer ne coûte rien.</p></div></div>
+  <div id="q-paris"></div></section>
+
+<section id="taille"><h2>Même avec une bonne stratégie, on peut tout perdre</h2>
+  <p>Imagine une stratégie qui marche vraiment : elle gagne 45 % du temps, et un gain rapporte une fois et demie ce qu’une perte coûte. Une seule question : quelle part de ton argent risques-tu à chaque pari ?</p>
+  <div class="deux"><div class="carte"><label for="t-part"><span>Part risquée à chaque pari : <output id="t-val"></output></span><input type="range" id="t-part" min="0" max="5" step="1" value="5"></label>
+  <svg id="t-svg" height="300" role="img" aria-label="Vingt vies simulées"></svg><div class="rang"><button class="fort" id="t-go">Vivre 20 vies de 200 paris</button><span class="doux">Simulation, départ à 2 000 €</span></div></div>
+  <div class="carte" id="t-bilan" aria-live="polite"></div></div><div id="q-taille"></div></section>
+
+<section id="conseil"><h2>Un vrai conseil dans la ruche</h2><p id="c-intro"></p>
+  <div class="deux"><div class="carte"><label for="c-marche">Marché examiné<select id="c-marche"></select></label><div id="c-avis" class="pile"></div></div>
+  <div class="carte"><h3>Ta décision, Majesté</h3><div class="rang" id="c-boutons"><button class="fort" data-c="achat">Acheter</button><button class="fort" data-c="vente">Vendre</button><button data-c="passe">Ne rien faire</button></div><div id="c-suite" aria-live="polite" class="pile"></div></div></div>
+  <div id="q-conseil"></div></section>
+
+<section id="piege"><h2>Le piège du coach</h2>
+  <p>La coach a testé 40 stratégies sur le passé. Choisis celle que tu veux utiliser pour de vrai : clique sur sa courbe.</p>
+  <div class="carte"><p class="doux">Simulation de 40 stratégies. <span id="g-mot"></span></p><svg id="g-svg" height="340" role="img" aria-label="Quarante stratégies"></svg><div class="rang"><button class="fort" id="g-best">Prendre la meilleure</button><button id="g-neuf">Nouvelles stratégies</button></div><p id="g-bilan" aria-live="polite"></p></div>
+  <div id="q-piege"></div></section>
+
+<section id="objectif"><h2>Combien faut-il pour 10 € par jour ?</h2>
+  <div class="deux"><div class="carte"><label for="o-cap"><span>Capital placé : <output id="o-capv"></output></span><input type="range" id="o-cap" min="0" max="100" value="50"></label>
+  <label for="o-src">Où est l’argent ?<select id="o-src"></select></label><p id="o-note" class="doux"></p>
+  <div><span class="gros" id="o-jour"></span> <span>par jour en moyenne, après impôt</span></div><div class="jauge" style="height:20px"><i id="o-jauge" style="left:0;background:var(--s1)"></i></div><p id="o-manque"></p></div>
+  <div class="carte"><h3>Vivre une année</h3><div class="mois" id="o-mois"></div><p id="o-an" aria-live="polite"></p><div><button id="o-go">Rejouer une année</button></div><p class="doux">Simulation : douze mois tirés au hasard parmi les vrais mois du socle depuis 2015, recalés sur le rendement choisi (et amplifiés pour le S&amp;P 500, plus agité).</p></div></div>
+  <div id="q-objectif"></div></section>
+
+<section id="idees"><h2>À toi d’améliorer la ruche</h2><p id="i-score"></p>
+  <div class="deux"><div class="carte"><h3>Coche ce qui te tente</h3><div id="i-liste"></div></div>
+  <div class="carte"><label for="i-texte">Ton idée à toi<textarea id="i-texte" maxlength="1200" placeholder="Par exemple : je voudrais que les agents surveillent aussi le pétrole."></textarea></label><div class="rang"><button class="fort" id="i-go"></button></div><p id="i-mot" aria-live="polite"></p>
+  <details><summary>Ce que la ruche ne sait pas faire</summary><p>Elle ne peut pas passer d’ordre réel : aucun code pour ça n’existe. Elle ne lit ni Reddit ni StockTwits, qui refusent les robots. Elle ne tourne que si ton PC est allumé. Et elle ne promet rien : son but est de mesurer.</p></details></div></div></section>
+</main>
+<script>{
+const D=/*DONNEES*/null;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nb=(x,d=0)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const eur=(x,d=0)=>nb(x,d)+' €',signe=(x,d=2)=>(x>0?'+':'')+eur(x,d),ton=x=>x>0?'gain':x<0?'perte':'';
+const ETAPES=['ruche','paris','taille','conseil','piege','objectif','idees'],TITRES=['La ruche','Le singe','La taille du pari','Le conseil','Le piège','10 € par jour','Tes idées'];
+let etat={pots:{}};
+try{const x=JSON.parse(localStorage.getItem('ruche-qui-trade')||'{}');if(x&&typeof x.pots==='object'&&x.pots)etat.pots=x.pots}catch{}
+const garder=()=>{try{localStorage.setItem('ruche-qui-trade',JSON.stringify(etat))}catch{}};
+
+/* abeilles */
+const E='stroke="#2a1608" stroke-width="3"';
+const ACCESSOIRE={
+ sentiment:`<path d="M-34-8a16 16 0 0 1 16-14h8v28h-8l-10 9v-9a14 14 0 0 1-6-14z" fill="#fff" ${E}/><path d="M-29-10h13M-29-3h9" stroke="#2f4bd8" stroke-width="3"/>`,
+ news:`<g transform="rotate(-10 -24 6)"><rect x="-42" y="-10" width="32" height="30" rx="2" fill="#fff" ${E}/><path d="M-37-3h22M-37 4h9M-37 10h9M-24 4h9v8h-9z" stroke="#2a1608" stroke-width="2.5" fill="#ffc531"/></g>`,
+ annonces:`<circle cx="-25" cy="6" r="15" fill="#fff" ${E}/><path d="M-25-3v9l7 5" stroke="#c2410c" stroke-width="3" fill="none"/><path d="M-37-9l6-6M-13-9l-6-6" stroke="#2a1608" stroke-width="4"/>`,
+ technicien:'<rect x="-44" y="-12" width="34" height="28" rx="3" fill="#2a1608"/><path d="M-39 9l7-9 6 5 10-12" stroke="#ffc531" stroke-width="3.5" fill="none"/>',
+ stratege:`<path d="M-14-36l-4-18 11 9 7-13 7 13 11-9-4 18z" fill="#2f4bd8" ${E}/>`,
+ avocat:`<path d="M-12-34q-12-6-9-20 4 10 16 13zM12-34q12-6 9-20-4 10-16 13z" fill="#c2410c" ${E}/>`,
+ risque:`<path d="M-40-12q12 0 16-6 4 6 16 6 0 24-16 32-16-8-16-32z" fill="#2f4bd8" ${E}/><path d="M-31 1l6 7 10-13" stroke="#fff" stroke-width="4" fill="none"/>`,
+ coach:`<path d="M-18-30q18-24 36 0z" fill="#c2410c" ${E}/><path d="M12-31h18" stroke="#2a1608" stroke-width="5"/><path d="M-24 1h-16v8h9" fill="#fff" ${E}/><circle cx="-24" cy="11" r="10" fill="#fff" ${E}/>`};
+const abeille=(r,id=r)=>r==='singe'?`<path d="M-20 14q20 10 40 0l8 34h-56z" fill="#8a5a35" ${E}/><circle cx="-27" cy="-8" r="11" fill="#8a5a35" ${E}/><circle cx="27" cy="-8" r="11" fill="#8a5a35" ${E}/><circle cy="-8" r="27" fill="#8a5a35" ${E}/><path d="M-17-12q0-12 9-12 8 0 8 6 0-6 8-6 9 0 9 12 0 10-5 13 2 13-12 13t-12-13q-5-3-5-13z" fill="#f3cfa2"/><circle cx="-7" cy="-12" r="3.5" fill="#2a1608"/><circle cx="7" cy="-12" r="3.5" fill="#2a1608"/><path d="M-7 4q7 6 14 0" stroke="#2a1608" stroke-width="3" fill="none"/><circle cx="32" cy="22" r="12" fill="#ffc531" ${E}/><path d="M28 18q4-5 8-1 2 4-4 6v2" stroke="#2a1608" stroke-width="2.5" fill="none"/><circle cx="32" cy="29" r="1.6" fill="#2a1608"/>`
+ :`<g class="aile"><ellipse cx="-19" cy="-14" rx="12" ry="22" transform="rotate(-52 -19 -14)" fill="#e8f1ff" ${E}/><ellipse cx="19" cy="-14" rx="12" ry="22" transform="rotate(52 19 -14)" fill="#e8f1ff" ${E}/></g><clipPath id="c-${id}"><ellipse cy="16" rx="21" ry="26"/></clipPath><ellipse cy="16" rx="21" ry="26" fill="#ffb300"/><g clip-path="url(#c-${id})" fill="#2a1608"><path d="M-30 14h60v8h-60zM-30 29h60v8h-60z"/><path d="M6-18q22 34 0 70h30v-70z" opacity=".16"/></g><ellipse cy="16" rx="21" ry="26" fill="none" ${E}/><circle cy="-18" r="18" fill="#ffcf4d" ${E}/><path d="M-8-34q-3-10-11-11M8-34q3-10 11-11" ${E} fill="none"/><circle cx="-7" cy="-19" r="3.6" fill="#2a1608"/><circle cx="7" cy="-19" r="3.6" fill="#2a1608"/><path d="M-6-10q6 5 12 0" stroke="#2a1608" stroke-width="2.6" fill="none"/>${ACCESSOIRE[r]||''}`;
+const ROLES=[
+ ['sentiment','Sonde','Sonde des réseaux','Elle lit Bluesky, Mastodon et le forum 4chan /biz, plus les indices de peur et d’avidité.','Quand tout le monde est d’accord, elle se méfie : une foule unanime a souvent déjà acheté.'],
+ ['news','Lectrice','Lectrice de news','Elle lit une douzaine de fils d’actualité : presse financière, Fed et BCE.','Elle cherche ce qui est nouveau. Une nouvelle connue depuis ce matin est déjà dans le prix.'],
+ ['annonces','Veilleuse','Veilleuse d’annonces','Elle surveille le calendrier économique et écrit deux scénarios par annonce : chiffre au-dessus, chiffre en dessous.','Elle ne devine pas le chiffre. Elle prépare la ruche au choc.'],
+ ['technicien','Technicienne','Technicienne','Elle lit les chiffres de prix : élan, agitation, position dans la fourchette du mois.','Elle sait que nos études passées n’ont trouvé presque aucun avantage dans ces chiffres seuls.'],
+ ['stratege','Stratège','Stratège','Elle reçoit les quatre rapports et propose de zéro à trois paris, avec une raison et une chance de réussite.','Elle ne fixe jamais un prix ni un montant : le code s’en charge, pour éviter les ordres absurdes.'],
+ ['avocat','Avocate','Avocate du diable','Elle attaque chaque pari proposé. Si elle trouve un défaut précis, elle le refuse.','Ses refus sont suivis en fantômes : si elle refuse des paris gagnants, on le verra.'],
+ ['risque','Gardienne','Gardienne du risque','Du code simple, sans intelligence artificielle. Elle limite la perte par pari, par jour et par semaine.','Elle a toujours le dernier mot. Même la coach ne peut pas toucher à ses règles.'],
+ ['coach','Coach','Coach du soir','Chaque soir, elle relit les résultats et réécrit les consignes des autres abeilles.','Elle n’a le droit d’agir qu’avec assez de résultats, et un changement qui empire les choses est annulé.'],
+ ['singe','Le singe','Le singe','Il copie chaque pari de la ruche, mais tire le sens à pile ou face.','Si la ruche ne bat pas le singe, elle n’a pas de talent. C’est le test le plus important du projet.']];
+const montrer=i=>{const r=ROLES[i];$('#fiche').innerHTML=`<svg viewBox="-60 -64 120 114" height="140" aria-hidden="true">${abeille(r[0],'fiche')}</svg><h3>${r[2]}</h3><p>${r[3]}</p><p>${r[4]}</p><p class="doux">Clique sur les autres alvéoles pour rencontrer toute la ruche.</p>`;$$('#scene g[tabindex]').forEach((g,j)=>g.classList.toggle('choisi',j===i))};
+const hexa=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k+Math.PI/6;return(x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
+{const R=92,dx=R*Math.sqrt(3),pl=[[0,0],[1,0],[2,0],[3,0],[.5,1],[1.5,1],[2.5,1],[1,2],[2,2]],vide=[[-1,0],[4,0],[-.5,1],[3.5,1],[0,2],[3,2],[-1,2],[4,2],[-.5,-1],[.5,-1],[1.5,-1],[2.5,-1],[3.5,-1],[-.5,3],[.5,3],[1.5,3],[2.5,3],[3.5,3]];
+const c=([a,b])=>[90+a*dx,100+b*R*1.5];
+$('#scene').innerHTML=`<svg viewBox="0 0 658 480" role="group" aria-label="La ruche et ses agents">${vide.map(p=>`<polygon points="${hexa(...c(p),R-3)}" fill="none" stroke="var(--alv2)" stroke-width="4" opacity=".6"/>`).join('')}${pl.map((p,i)=>{const[x,y]=c(p);return`<g tabindex="0" role="button" aria-label="${ROLES[i][2]}" data-i="${i}"><polygon class="hex" points="${hexa(x,y,R-3)}"/><g transform="translate(${x} ${y-10})">${abeille(ROLES[i][0])}</g><text class="etq" x="${x}" y="${y+62}" font-size="17">${ROLES[i][1]}</text></g>`}).join('')}</svg>`;
+$$('#scene g[tabindex]').forEach(g=>{const f=()=>montrer(+g.dataset.i);g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});montrer(8)}
+
+/* navigation */
+let ici='ruche';
+function compter(){const n=Object.keys(etat.pots).length;$('#pots').textContent=`${n} pot${n>1?'s':''} de miel sur 6`;
+ $('nav').innerHTML=ETAPES.map((e,i)=>`<button class="${e===ici?'ici':etat.pots[e]?'plein':''}" data-va="${e}" aria-label="${TITRES[i]}" ${e===ici?'aria-current="page"':''} title="${TITRES[i]}"><svg viewBox="0 0 36 40"><polygon points="${hexa(18,20,17)}"/><text x="18" y="25.5" text-anchor="middle">${i||'R'}</text></svg></button>`).join('')}
+function aller(e){ici=ETAPES.includes(e)?e:'ruche';$$('section').forEach(s=>s.classList.toggle('vue',s.id===ici));compter();dessiner()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-va]');if(b){location.hash=b.dataset.va;scrollTo(0,0)}});
+addEventListener('hashchange',()=>aller(location.hash.slice(1)));
+
+/* quiz */
+const QUIZ={
+ paris:['Tu as gagné 5 paris sur 8. Qu’est-ce que ça prouve ?',['Que tu as du talent','Presque rien : le hasard seul y arrive souvent','Qu’il faut miser plus'],1,'À pile ou face, on obtient au moins 5 bons sur 8 plus d’une fois sur trois. C’est pour ça que la ruche attend 100 paris terminés avant de se juger, et qu’elle se compare toujours au singe.'],
+ taille:['Pourquoi la ruche ne risque-t-elle que 0,75 % par pari ?',['Parce que l’argent est fictif','Pour gagner plus lentement','Pour survivre aux longues séries de pertes, même avec une bonne stratégie'],2,'Une perte de 50 % demande ensuite un gain de 100 % pour revenir au départ. Survivre passe avant gagner.'],
+ conseil:['Pourquoi garder la trace des paris refusés ?',['Pour mesurer si les refus étaient justes','Pour les reprendre plus tard','Pour faire joli dans le tableau'],0,'Un filtre qui refuse des paris gagnants coûte de l’argent sans qu’on le voie. Les fantômes rendent cette erreur visible.'],
+ piege:['Pourquoi la meilleure stratégie du passé déçoit-elle souvent ensuite ?',['Le marché change toujours le lendemain','Parmi 40 essais, la meilleure est surtout la plus chanceuse','Les frais augmentent'],1,'Aucune de ces 40 stratégies n’avait le moindre avantage : c’était du hasard pur. Dans ton projet MakeNoMistakes, 238 stratégies de day trading ont été testées avec ce piège en tête, et aucune n’a passé l’examen.'],
+ objectif:['Quel levier rapproche le plus sûrement de 10 € par jour ?',['Plus de trades par jour','Plus de risque par trade','Plus de capital, investi longtemps'],2,'Le rendement réaliste est limité et incertain. Le capital et le temps, eux, dépendent de toi : versements réguliers, frais bas, patience.']};
+function quiz(k){const[q,r,bon,exp]=QUIZ[k],box=$('#q-'+k),i=ETAPES.indexOf(k);box.className='quiz';
+ box.innerHTML=`<h3>${q}</h3><div class="choix">${r.map((x,j)=>`<button data-j="${j}">${x}</button>`).join('')}</div><p aria-live="polite"></p><div><button class="fort" data-va="${ETAPES[i+1]}">Étape suivante : ${TITRES[i+1]}</button></div>`;
+ const rep=j=>{box.querySelectorAll('[data-j]').forEach((b,n)=>{b.disabled=true;if(n===bon)b.classList.add('ok');else if(n===j)b.classList.add('non')});box.querySelector('p').innerHTML=(j===bon?'<b>Bravo, un pot de miel.</b> ':'<b>Pas tout à fait.</b> ')+exp;if(j===bon){etat.pots[k]=1;garder();compter()}};
+ box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>rep(+b.dataset.j));if(etat.pots[k])rep(bon)}
+
+/* 1. paris */
+const TOURS=8,BOUTONS=$('#p-boutons').innerHTML;let ordre=[],reponse=null,jeu={};
+const melanger=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function partie(){ordre=melanger(D.extraits.map((_,i)=>i)).slice(0,TOURS);jeu={tour:0,toi:0,singe:0,frais:0};reponse=null;$('#p-boutons').innerHTML=BOUTONS;$('#p-mot').textContent='';paris()}
+function bougies(svg,x,choix){const w=svg.clientWidth||600,h=300,A=x.avant,B=choix?x.apres:[],n=A.length+x.apres.length,pas=(w-62)/n,t=[...A,...B];let lo=Math.min(...t.map(c=>c[2])),hi=Math.max(...t.map(c=>c[1]));
+ const o=choix&&choix!=='passe'?x[choix]:null;if(o){lo=Math.min(lo,o.sl,o.tp);hi=Math.max(hi,o.sl,o.tp)}const m=(hi-lo)*.06;lo-=m;hi+=m;const y=v=>12+(hi-v)/(hi-lo)*(h-40),X0=A.length*pas,X1=w-62;
+ let s=`<rect x="${X0}" y="0" width="${X1-X0}" height="${h-22}" fill="var(--alv2)" opacity=".45"/>`;
+ t.forEach((c,i)=>{const X=i*pas+pas/2,k=c[3]>=c[0]?'var(--s3)':'var(--s2)';s+=`<path d="M${X} ${y(c[1])}V${y(c[2])}" stroke="${k}"/><rect x="${X-pas*.36}" y="${Math.min(y(c[0]),y(c[3]))}" width="${pas*.72}" height="${Math.max(1.5,Math.abs(y(c[0])-y(c[3])))}" fill="${k}"/>`});
+ if(o)s+=[[o.tp,'objectif'],[o.sl,'stop']].map(([v,l])=>`<path d="M${X0} ${y(v)}H${X1}" stroke="var(--encre)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X1+4}" y="${y(v)+4}" font-size="13" font-weight="800" fill="var(--encre)">${l}</text>`).join('');
+ if(!choix)s+=`<text x="${(X0+X1)/2}" y="${h/2}" text-anchor="middle" font-size="44" style="font-family:'Lilita One',system-ui" fill="var(--encre)">?</text>`;
+ svg.innerHTML=s+`<text x="2" y="${h-4}" font-size="13" fill="var(--doux)">48 heures connues</text><text x="${X1}" y="${h-4}" text-anchor="end" font-size="13" fill="var(--doux)">24 h suivantes</text>`}
+function paris(){if(!ordre.length)return partie();
+ const m=Math.max(30,Math.abs(jeu.toi),Math.abs(jeu.singe),jeu.frais);$('#p-score').innerHTML=[['Toi',jeu.toi],['Le singe',jeu.singe],['Tes frais',-jeu.frais]].map(([n,v])=>`<div class="barre"><span>${n}</span><i style="width:${Math.abs(v)/m*100}%;background:${v>=0?'var(--s3)':'var(--s2)'}"></i><span>${signe(v)}</span></div>`).join('');
+ const fini=jeu.tour>=TOURS;$('#p-svg').style.display=fini?'none':'';
+ if(fini){$('#p-titre').textContent='Partie terminée';$('#p-tour').textContent='';$('#p-boutons').innerHTML='<button class="fort" id="p-re">Rejouer avec d’autres extraits</button>';$('#p-re').onclick=partie;const d=jeu.toi-jeu.singe;$('#p-mot').innerHTML=`${Math.abs(d)<.005?'Égalité avec le singe.':`${d>0?'Tu bats le singe':'Le singe te bat'} de <b>${eur(Math.abs(d),2)}</b>.`} Rejoue une ou deux fois : le vainqueur change souvent. Huit paris ne suffisent pas pour distinguer le talent de la chance.`;return}
+ const x=D.extraits[ordre[jeu.tour]];$('#p-titre').textContent=x.marche;$('#p-tour').textContent=`${x.quand}, pari ${jeu.tour+1} sur ${TOURS}`;bougies($('#p-svg'),x,reponse);$$('#p-boutons [data-p]').forEach(b=>b.disabled=!!reponse)}
+$('#p-boutons').addEventListener('click',e=>{const c=e.target.dataset.p;if(!c||reponse)return;const x=D.extraits[ordre[jeu.tour]],s=Math.random()<.5?'achat':'vente';reponse=c;jeu.singe+=x[s].r*15;if(c!=='passe'){jeu.toi+=x[c].r*15;jeu.frais+=x[c].frais*15}paris();
+ const f={stop:'le stop a coupé la perte',objectif:'l’objectif est atteint',temps:'la journée s’est terminée avant le stop et l’objectif'};
+ $('#p-mot').innerHTML=(c==='passe'?'Tu passes : 0 €.':`Pour toi, ${f[x[c].motif]} : <b class="${ton(x[c].r)}">${signe(x[c].r*15)}</b>.`)+` Le singe a tiré « ${s==='achat'?'ça monte':'ça descend'} » : <b class="${ton(x[s].r)}">${signe(x[s].r*15)}</b>. <button id="p-next">${jeu.tour+1<TOURS?'Pari suivant':'Voir le résultat'}</button>`;
+ $('#p-next').onclick=()=>{jeu.tour++;reponse=null;$('#p-mot').textContent='';paris()}});
+
+/* 2. taille */
+const PARTS=[.5,.75,2,5,15,30];let vies=null,partVecue=0;
+const part=()=>PARTS[+$('#t-part').value],montrerPart=()=>{$('#t-val').textContent=nb(part(),part()%1?2:0)+' %'};
+function vivre(){const p=part()/100;partVecue=part();vies=Array.from({length:20},()=>{let v=2000;const c=[v];for(let i=0;i<200;i++){v*=1+(Math.random()<.45?1.5:-1)*p;c.push(v)}return c});taille()}
+function taille(){montrerPart();if(!vies)return vivre();const g=$('#t-svg'),w=g.clientWidth||600,h=300,X=i=>i/200*(w-78),Y=v=>14+(5.3-Math.log10(Math.min(Math.max(v,2),190000)))/5*(h-30);
+ g.innerHTML=[10,100,1000,10000,100000].map(v=>`<path d="M0 ${Y(v)}H${w-74}" stroke="var(--trait)"/><text x="${w-70}" y="${Y(v)+4}" font-size="13" fill="var(--doux)">${nb(v)} €</text>`).join('')+vies.map(c=>`<path d="${c.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${c[200]>=2000?'var(--s3)':'var(--s2)'}" stroke-width="2" opacity=".75"/>`).join('')+`<path d="M0 ${Y(2000)}H${w-74}" stroke="var(--encre)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="4" y="${Y(2000)-7}" font-size="13" font-weight="800" fill="var(--encre)" stroke="var(--carte)" stroke-width="4" paint-order="stroke">départ 2 000 €</text>`;
+ const f=vies.map(c=>c[200]).sort((a,b)=>a-b),m=(f[9]+f[10])/2,r=vies.filter(c=>Math.min(...c)<=1000).length;
+ $('#t-bilan').innerHTML=`<h3>Tes 20 vies à ${nb(partVecue,partVecue%1?2:0)} %</h3><div><span class="gros ${r>4?'perte':''}">${r}</span> vie${r>1?'s':''} sur 20 ${r>1?'ont':'a'} perdu au moins la moitié de l’argent en route</div><div><span class="gros ${ton(m-2000)}">${eur(m)}</span> à la fin, pour une vie du milieu</div><p>${partVecue>=15?'La stratégie est bonne, et pourtant presque toutes les vies passent par un effondrement. Baisse la part risquée et recommence.':partVecue>=5?'Ça peut rapporter gros, au prix de chutes que peu de gens supportent. Essaie plus petit.':'C’est lent, mais les vies restent debout. La ruche a choisi 0,75 %.'}</p><p class="doux">Ici, on sait que la stratégie gagne. En vrai, on ne le sait jamais d’avance : raison de plus pour miser petit.</p>`}
+$('#t-part').oninput=montrerPart;$('#t-go').onclick=vivre;
+
+/* 3. conseil */
+const C=D.conseil;
+{const mk=[...new Set(C.lecteurs.flatMap(l=>Object.keys(l.avis)))],pre=C.trades[0]?.marche||mk[0];$('#c-intro').textContent=`Le ${C.quand}, quatre agents ont lu les prix, la presse et les réseaux. Voici leurs vrais avis, mot pour mot. Un score va de −100 (ça va baisser) à +100 (ça va monter).`;
+ $('#c-marche').innerHTML=mk.map(m=>`<option value="${esc(m)}" ${m===pre?'selected':''}>${esc(C.noms[m])}</option>`).join('');$('#c-marche').onchange=conseil}
+function conseil(){const m=$('#c-marche').value;$('#c-avis').innerHTML=C.lecteurs.map(l=>{const a=l.avis[m];return a?`<div class="avis"><div class="rang"><b>${esc(l.nom)}</b><b class="${ton(a.score)}">${a.score>0?'+':''}${nb(a.score)}</b><span class="doux">confiance ${nb(a.confiance)} %</span></div><div class="jauge centre"><i style="${a.score>=0?'left:50%':'right:50%'};width:${Math.abs(a.score)/2}%;background:${a.score>=0?'var(--s3)':'var(--s2)'}"></i></div><p>${esc(a.pourquoi)}</p></div>`:''}).join('');$('#c-suite').innerHTML='<p class="doux">Lis les quatre avis, puis tranche. Tu verras ensuite ce que la ruche a fait.</p>';$$('#c-boutons button').forEach(b=>b.disabled=false)}
+$('#c-boutons').onclick=e=>{const c=e.target.dataset.c;if(!c)return;$$('#c-boutons button').forEach(b=>b.disabled=true);const m=$('#c-marche').value,t=C.trades.find(x=>x.marche===m),lui=t?(t.sens>0?'achat':'vente'):'passe',mot={achat:'acheter',vente:'vendre',passe:'ne rien faire'};
+ $('#c-suite').innerHTML=`<p>${lui===c?'<b>Même choix que la Stratège</b> : ':'<b>La Stratège a fait autrement</b> : '}${mot[lui]}${t?` (${t.horizon==='swing'?'pari de plusieurs jours':'pari du jour'}, chance de réussite annoncée ${nb(t.proba)} %)`:''}.</p>`+(t?`<p>« ${esc(t.raison)} »</p><h3>L’Avocate du diable</h3><p>« ${esc(t.objection)} »</p><h3>Verdict final</h3><p>${t.genre==='reel'?`Pari pris, ${eur(t.risque_eur,2)} fictifs risqués.`:`Pari refusé. ${t.refus.startsWith('risque')?'La Gardienne : '+esc(t.refus.slice(9))+'.':t.refus.startsWith('avocat')?'L’objection l’a emporté.':'L’Avocate n’a pas répondu, donc rien ne passe.'} Il est suivi en fantôme.`}</p><p class="doux">Qui avait raison ? Le tableau de bord le dira quand le pari sera terminé.</p>`:`<p>« ${esc(C.stratege.pourquoi_pas_plus)} »</p>`)};
+
+/* 4. piège */
+let gen=null,pris=null;
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function nouveau(){pris=null;gen=Array.from({length:40},()=>{let v=0;const c=[0];for(let i=0;i<240;i++){v+=gauss();c.push(v)}return c});$('#g-bilan').textContent='';piege()}
+function piege(){if(!gen)return nouveau();const g=$('#g-svg'),w=g.clientWidth||700,h=340,fin=pris===null?120:240,X=i=>i/240*(w-8)+4,all=gen.flatMap(c=>c.slice(0,fin+1)),lo=Math.min(...all),hi=Math.max(...all),Y=v=>14+(hi-v)/(hi-lo)*(h-46);
+ const l=(c,b)=>c.slice(0,b+1).map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ g.innerHTML=`<rect x="${X(120)}" width="${w-X(120)}" height="${h-24}" fill="var(--alv2)" opacity=".45"/><path d="M0 ${Y(0)}H${w}" stroke="var(--encre)" stroke-width="1.5" stroke-dasharray="6 4"/>`+gen.map((c,i)=>i===pris?'':`<path d="${l(c,fin)}" fill="none" stroke="var(--doux)" stroke-width="1.5" opacity="${pris===null?.55:.22}"/>`).join('')+(pris===null?gen.map((c,i)=>`<path data-g="${i}" d="${l(c,120)}" fill="none" stroke="transparent" stroke-width="12" style="cursor:pointer"/>`).join(''):`<path d="${l(gen[pris],240)}" fill="none" stroke="var(--s1)" stroke-width="4" stroke-linejoin="round"/>`)+`<text x="6" y="${h-5}" font-size="14" font-weight="800" fill="var(--encre)">Le passé</text><text x="${w-6}" y="${h-5}" text-anchor="end" font-size="14" font-weight="800" fill="var(--encre)">${pris===null?'Le futur, caché':'Le futur'}</text>`;
+ $('#g-mot').textContent=pris===null?'Au-dessus de la ligne : gain. En dessous : perte.':'La tienne est en bleu.'}
+function prendre(i){if(pris!==null)return;pris=i;piege();const a=gen[i][120],b=gen[i][240]-a;$('#g-bilan').innerHTML=`Dans le passé : <b class="${ton(a)}">${a>0?'+':''}${nb(a,1)} points</b>. Ensuite, pour de vrai : <b class="${ton(b)}">${b>0?'+':''}${nb(b,1)} points</b>. ${a>0&&b>a*.6?'Coup de chance : recommence plusieurs fois pour voir la règle générale.':a>0?'Le beau passé ne s’est pas répété. Recommence : c’est presque toujours comme ça.':'Elle n’était déjà pas brillante. Essaie la meilleure.'}`}
+$('#g-svg').onclick=e=>{const i=e.target.dataset.g;if(i!==undefined)prendre(+i)};
+$('#g-best').onclick=()=>{if(pris===null){let b=0;gen.forEach((c,i)=>{if(c[120]>gen[b][120])b=i});prendre(b)}};$('#g-neuf').onclick=nouveau;
+
+/* 5. objectif */
+const P=D.periodes['2020-2026'],pc=(x,d=1)=>nb(x*100,d),S=[['Livret A (1,7 % par an)',.017,0,'Sans risque et sans impôt, mais plafonné à 22 950 € de versements. Taux de décembre 2026, révisé deux fois par an.',0],
+ ['Le socle, version prudente (5,4 % par an)',.054,.314,'Ce que donnait la même méthode rejouée année après année de 2006 à 2026. C’est l’hypothèse la plus honnête.',1],
+ [`Le socle, 2020 à 2026 (${pc(P.socle_eur.par_an)} % par an)`,P.socle_eur.par_an,.314,`Mesuré sur des années jamais utilisées pour choisir les règles. Pire chute en route : ${pc(P.socle_eur.pire_chute,0)} %.`,1],
+ [`Acheter le S&P 500 et dormir, 2020 à 2026 (${pc(P.sp500_eur.par_an)} % par an)`,P.sp500_eur.par_an,.314,`Plus simple et plus rentable que le socle sur ces années-là, avec une pire chute de ${pc(P.sp500_eur.pire_chute,0)} %. Rien ne dit que ça se répétera. Dans un PEA de plus de 5 ans, l’impôt est plus bas que les 31,4 % comptés ici.`,1.8],
+ ['Le labo des agents (inconnu)',0,0,'Personne ne connaît son rendement, et c’est la question que la ruche doit trancher. Compter dessus aujourd’hui serait une erreur, donc il compte pour zéro.',0]];
+$('#o-src').innerHTML=S.map((s,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(s[0])}</option>`).join('');
+const cap=()=>{const v=500*Math.pow(400,+$('#o-cap').value/100),p=v<5000?100:v<50000?500:5000;return Math.round(v/p)*p};
+function objectif(){const s=S[+$('#o-src').value],c=cap(),g=c*s[1]*(1-s[2])/365;$('#o-capv').textContent=eur(c);$('#o-note').textContent=s[3];$('#o-jour').textContent=eur(g,2);$('#o-jauge').style.width=Math.min(100,g*10)+'%';
+ const b=s[1]?3650/(1-s[2])/s[1]:0;$('#o-manque').innerHTML=!s[1]?'Aucun capital ne garantit 10 € par jour avec un avantage inconnu.':g>=10?'<b class="gain">Objectif atteint en moyenne.</b> Regarde quand même l’année à côté : aucun mois n’est garanti.':`Pour 10 € par jour en moyenne, il faudrait environ <b>${eur(Math.round(b/1000)*1000)}</b>.`;annee()}
+function annee(){const s=S[+$('#o-src').value],c=cap(),moy=D.mois.reduce((a,b)=>a+b)/D.mois.length,e=Array.from({length:12},()=>c*(s[4]?(D.mois[Math.random()*D.mois.length|0]-moy)*s[4]+s[1]/12:s[1]/12)),M=Math.max(...e.map(Math.abs),1e-9),t=e.reduce((a,b)=>a+b),r=e.filter(x=>x<0).length;
+ $('#o-mois').innerHTML=e.map((x,i)=>`<div title="Mois ${i+1} : ${signe(x,0)}"><i class="${x<0?'b':''}" style="height:${Math.abs(x)/M*100}%"></i></div>`).join('');$('#o-an').innerHTML=`Année : <b class="${ton(t)}">${signe(t,0)}</b> avant impôt, soit ${signe(t/365)} par jour. ${s[4]?r?`${r} mois sur 12 en perte, le pire à ${signe(Math.min(...e),0)}.`:'Aucun mois en perte cette fois.':s[1]?'Aucun mois en perte : c’est l’avantage du Livret A.':''}`}
+$('#o-cap').oninput=objectif;$('#o-src').onchange=objectif;$('#o-go').onclick=annee;
+
+/* 6. idées */
+const IDEES=[['Ajouter des marchés (pétrole, CAC 40)','Facile. Plus d’occasions, mais aussi plus de bruit. À faire si la ruche manque de paris.'],
+ ['Moins de paris, mais plus sûrs','On peut monter le seuil de conviction. En contrepartie, il faudra plus longtemps pour savoir si la ruche a du talent.'],
+ ['Une deuxième Stratège, rivale de la première','Bonne idée pour apprendre plus vite : deux façons de penser, jugées sur les mêmes journées. Consomme plus de Claude.'],
+ ['Lire les paris des grands fonds','Le régulateur américain publie leurs positions chaque semaine, gratuitement. Utile surtout pour les paris de plusieurs semaines.'],
+ ['Adapter le socle à un PEA français','Le plus utile pour ton vrai argent : trouver les fonds européens équivalents et refaire les calculs avec leurs règles.'],
+ ['Relier la ruche au compte démo MetaTrader 5','Permettrait de comparer nos frais simulés à ceux d’un vrai courtier. Toujours en démo.']];
+const LOCAL=['127.0.0.1','localhost'].includes(location.hostname);
+$('#i-liste').innerHTML=IDEES.map((x,i)=>`<label class="idee" for="i-${i}"><input type="checkbox" id="i-${i}"><span><b>${x[0]}</b><br>${x[1]}</span></label>`).join('');$('#i-go').textContent=LOCAL?'Envoyer à la ruche':'Copier pour Claude';
+$('#i-go').onclick=async()=>{const t=[...IDEES.filter((_,i)=>$('#i-'+i).checked).map(x=>x[0]),$('#i-texte').value.trim()].filter(Boolean);if(!t.length){$('#i-mot').textContent='Coche une idée ou écris la tienne.';return}etat.pots.idees=1;garder();compter();idees();
+ try{if(LOCAL){const r=await fetch('/api/idee',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texte:t.join(' | ')})});if(!r.ok)throw 0;$('#i-mot').textContent='Idée enregistrée. La coach y répondra ce soir dans le tableau de bord.'}else{await navigator.clipboard.writeText('Voici mes idées pour améliorer l’Essaim (dossier ChessAnalyze) :\n- '+t.join('\n- '));$('#i-mot').textContent='Copié. Colle ce texte dans Claude Code, dans le dossier du projet.'}}catch{$('#i-mot').textContent='L’envoi n’a pas marché. Voici le texte à copier : '+t.join(' | ')}};
+function idees(){const n=Object.keys(etat.pots).length;$('#i-score').textContent=n>=5?`${n} pots de miel sur 6 : tu sais maintenant comment la ruche raisonne. Dis-lui quoi changer.`:`${n} pot${n>1?'s':''} de miel pour l’instant. Tu peux revenir aux étapes précédentes, ou proposer tes idées tout de suite : le dernier pot est ici.`}
+
+const DESSIN={paris,taille,conseil(){if(!$('#c-avis').innerHTML)conseil()},piege,objectif,idees};
+function dessiner(){DESSIN[ici]?.()}
+Object.keys(QUIZ).forEach(quiz);
+let large=innerWidth;const ro=new ResizeObserver(()=>{if(innerWidth!==large){large=innerWidth;if(ici!=='objectif')dessiner()}});ro.observe(document.body);
+/* espaces insécables : jamais un « ? », un « : » ou un « % » seul en début de ligne */
+const lier=n=>{const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);if(n.nodeType===3)un(n);while(w.nextNode())un(w.currentNode)},un=t=>{const v=t.data.replace(/ (?=[?!:;%€»])/g,'\u00a0').replace(/« /g,'«\u00a0');if(v!==t.data)t.data=v};
+lier(document.body.querySelector('main'));new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(lier))).observe(document.querySelector('main'),{childList:true,subtree:true});
+aller(location.hash.slice(1));
+}</script></body></html>
