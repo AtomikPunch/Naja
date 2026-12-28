@@ -1,7 +1,7 @@
 """LA commande unique :  python lancer.py   (ou double-clic sur lancer.bat)
 
 Prépare tout au premier lancement (environnement Python, bibliothèques, contrôle), puis démarre l'Essaim.
-Les options sont transmises : python lancer.py --mode eco | --etat | --conseil | --labo | --reprendre | --sans-claude
+Les options sont transmises : python lancer.py --mode mega, max, normal, eco | --etat | --conseil | --labo | --reprendre | --sans-claude
 """
 import hashlib
 import os
@@ -19,8 +19,8 @@ EMPREINTE = VENV / "essaim_installe.txt"
 
 
 def preparer() -> bool:
-    if sys.version_info < (3, 11):
-        print("Il faut Python 3.11 ou plus récent.")
+    if sys.version_info < (3, 12):
+        print("Il faut Python 3.12 ou plus récent.")
         return False
     besoin = hashlib.sha256((ICI / "requirements.txt").read_bytes()).hexdigest()
     if PYTHON.exists() and EMPREINTE.exists() and EMPREINTE.read_text() == besoin:

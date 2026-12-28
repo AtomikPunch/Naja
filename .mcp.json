@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "essaim": {
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "essaim.mcp"]
+    }
+  }
+}

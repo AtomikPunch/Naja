@@ -14,7 +14,7 @@ JOURNAUX = RACINE / "journaux"
 class Marche:
     code: str
     nom: str
-    famille: str          # forex, metal, indice, crypto
+    famille: str          # forex, metal, indice, energie, taux, crypto, europe (bourses de Francfort et Paris), action
     yahoo: str
     decimales: int
     spread: float         # écart achat/vente en unités de prix (0 pour les cryptos)
@@ -51,8 +51,50 @@ _M = [
     Marche("ETH", "Ether", "crypto", "ETH-USD", 2, 0, 0.0012, 0.0, 0.10, 1, 0, "crypto", ("USD",),
            "ETHUSDT"),
 ]
+CODES_LABO = [m.code for m in _M]        # les huit marchés d'origine : les seuls du laboratoire et de la saison 1
+
+# Saison 2. Mêmes règles : ordres de grandeur prudents pour un particulier, jamais d'intérêts reçus. Actions : 0,10 %
+# par côté, spread et change compris. Les frais des huit premiers marchés n'ont pas bougé.
+_M += [
+    Marche("AUDUSD", "Dollar australien / Dollar", "forex", "AUDUSD=X", 5, 0.00010, 0, 0.020, 0.020, 20, -1,
+           "oceanie", ("AUD", "USD", "CNY")),
+    Marche("NZDUSD", "Dollar néo-zélandais / Dollar", "forex", "NZDUSD=X", 5, 0.00018, 0, 0.020, 0.020, 20, -1,
+           "oceanie", ("NZD", "USD", "CNY")),
+    Marche("USDCAD", "Dollar / Dollar canadien", "forex", "CAD=X", 5, 0.00018, 0, 0.020, 0.025, 30, +1,
+           "canada", ("CAD", "USD")),
+    Marche("USDCHF", "Dollar / Franc suisse", "forex", "CHF=X", 5, 0.00016, 0, 0.015, 0.045, 30, +1,
+           "suisse", ("CHF", "USD")),
+    Marche("EURGBP", "Euro / Livre", "forex", "EURGBP=X", 5, 0.00012, 0, 0.030, 0.015, 30, 0,
+           "euro_livre", ("EUR", "GBP")),
+    Marche("EURJPY", "Euro / Yen", "forex", "EURJPY=X", 3, 0.018, 0, 0.015, 0.040, 30, 0,
+           "yen", ("EUR", "JPY")),
+    Marche("CUIVRE", "Cuivre", "metal", "HG=F", 4, 0.0040, 0, 0.070, 0.015, 10, -1, "metaux_industrie",
+           ("USD", "CNY"), contrat=("HG", "CMX", "HKNUZ"), fonds="CPER"),
+    Marche("PLATINE", "Platine", "metal", "PL=F", 2, 2.5, 0, 0.070, 0.015, 10, -1, "metaux", ("USD",),
+           contrat=("PL", "NYM", "FJNV"), fonds="PPLT"),
+    Marche("PETROLE", "Pétrole (WTI)", "energie", "CL=F", 2, 0.04, 0, 0.070, 0.030, 10, 0, "petrole", ("USD",),
+           contrat=("CL", "NYM", "FGHJKMNQUVXZ"), fonds="USO"),
+    Marche("GAZ", "Gaz naturel", "energie", "NG=F", 3, 0.006, 0, 0.100, 0.060, 10, 0, "gaz", ("USD",),
+           contrat=("NG", "NYM", "FGHJKMNQUVXZ"), fonds="UNG"),
+    Marche("SP500", "S&P 500", "indice", "ES=F", 2, 0.6, 0, 0.070, 0.010, 20, 0, "actions", ("USD",),
+           contrat=("ES", "CME", "HMUZ"), fonds="SPY"),
+    Marche("RUSSELL", "Russell 2000", "indice", "RTY=F", 2, 0.5, 0, 0.070, 0.010, 10, 0, "actions", ("USD",),
+           contrat=("RTY", "CME", "HMUZ"), fonds="IWM"),
+    Marche("NIKKEI", "Nikkei 225", "indice", "NKD=F", 0, 12.0, 0, 0.070, 0.020, 20, 0, "actions_japon",
+           ("JPY", "USD"), contrat=("NKD", "CME", "HMUZ"), fonds="^N225"),
+    Marche("DAX", "DAX 40", "europe", "^GDAXI", 1, 1.8, 0, 0.055, 0.020, 20, 0, "actions_europe", ("EUR",)),
+    Marche("CAC40", "CAC 40", "europe", "^FCHI", 1, 1.5, 0, 0.055, 0.020, 20, 0, "actions_europe", ("EUR",)),
+    Marche("OBLIG", "Obligation US 10 ans", "taux", "ZN=F", 3, 0.030, 0, 0.050, 0.020, 5, 0, "taux", ("USD",),
+           contrat=("ZN", "CBT", "HMUZ"), fonds="IEF"),
+    Marche("SOL", "Solana", "crypto", "SOL-USD", 3, 0, 0.0013, 0.0, 0.10, 1, 0, "crypto", ("USD",), "SOLUSDT"),
+    Marche("XRP", "XRP", "crypto", "XRP-USD", 4, 0, 0.0013, 0.0, 0.10, 1, 0, "crypto", ("USD",), "XRPUSDT"),
+    *(Marche(c, n, "action", c, 2, 0, 0.0010, 0.070, 0.030, 5, 0, "geants_tech", ("USD", c)) for c, n in (
+        ("NVDA", "Nvidia"), ("AAPL", "Apple"), ("MSFT", "Microsoft"), ("AMZN", "Amazon"), ("META", "Meta"),
+        ("TSLA", "Tesla"))),
+]
 MARCHES: dict[str, Marche] = {m.code: m for m in _M}
 CODES = list(MARCHES)
+ACTIONS = [m.code for m in _M if m.famille == "action"]
 
 
 class Reglages:
@@ -67,10 +109,24 @@ class Reglages:
         self.mode = str(g["mode"])
         self.port = int(g["port"])
         self.empecher_veille = bool(g.get("empecher_veille", True))
+        self.saison = int(g.get("saison", 1))
+        self.parallele_max = max(1, min(16, int(g.get("parallele_max", 6))))
         self.horaires = brut["horaires"]
         self.modeles = brut["modeles"]
         self.risque = {k: float(v) for k, v in brut["risque"].items()}
         self._verifier()
+
+    def modele(self, agent: str) -> str:
+        """Modèle d'un agent : le sien s'il est cité dans config.toml, sinon celui de son étage, sinon sonnet."""
+        from .agents import AGENTS
+        a = AGENTS.get(agent.split("~")[0])
+        return self.modeles.get(agent.split("~")[0]) or self.modeles.get(a.etage if a else "") or "sonnet"
+
+    @property
+    def chemin_base(self) -> Path:
+        """Une base par saison. Celle de la saison 1 garde son nom d'origine et n'est plus jamais modifiée en dehors
+        du suivi de ses derniers paris."""
+        return DONNEES / ("essaim.db" if self.saison == 1 else f"saison{self.saison}.db")
 
     @property
     def capital_labo(self) -> float:
@@ -100,6 +156,8 @@ class Reglages:
             raise ValueError("risque_par_trade doit rester entre 0 et 2 %")
         if r["risque_ouvert_max"] > 0.10:
             raise ValueError("risque_ouvert_max doit rester sous 10 %")
+        if self.saison < 1:
+            raise ValueError("saison doit valoir 1 ou plus")
 
 
 def charger(chemin: Path | None = None, mode: str | None = None) -> Reglages:

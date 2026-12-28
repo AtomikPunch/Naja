@@ -13,18 +13,20 @@ import numpy as np
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent))
-from essaim import agents, indicateurs, prix  # noqa: E402
+from essaim import indicateurs, prix  # noqa: E402
 from essaim.base import Base  # noqa: E402
-from essaim.config import MARCHES, charger  # noqa: E402
+from essaim.config import CODES_LABO, DONNEES, MARCHES, charger  # noqa: E402
 from essaim.courtier import Plan, simuler  # noqa: E402
 from essaim.temps import est_ouvert, texte  # noqa: E402
 
 VUES, CACHEES, NOMBRE = 48, 24, 24
+LECTRICES = {"sentiment": "Sonde des réseaux", "news": "Lectrice de news", "annonces": "Veilleuse d'annonces",
+             "technicien": "Technicienne"}         # le jeu raconte un conseil de la saison 1, à sept agents
 
 
 def extraits(base: Base) -> list[dict]:
     g, lot = np.random.default_rng(20261215), []
-    codes = list(MARCHES)
+    codes = CODES_LABO
     while len(lot) < NOMBRE:
         m = MARCHES[codes[len(lot) % len(codes)]]
         b = prix.bougies(base, m.code)
@@ -57,15 +59,15 @@ def conseil(base: Base, numero: int | None) -> dict:
     t = base.lire("SELECT marche, sens, horizon, objectif_r, genre, refus, risque_eur, conviction, proba, raison, objection "
                   "FROM trades WHERE conseil=? ORDER BY id", c["id"])
     return {"quand": texte(c["ts"], fmt="%d/%m/%Y à %H h %M"), "numero": c["id"],
-            "lecteurs": [{"code": a, "nom": agents.NOMS[a], "synthese": r[a]["synthese"],
+            "lecteurs": [{"code": a, "nom": LECTRICES[a], "synthese": r[a]["synthese"],
                           "avis": {x["marche"]: {"score": x["score"], "confiance": x["confiance"], "pourquoi": x["pourquoi"]}
-                                   for x in r[a]["avis"]}} for a in agents.LECTEURS if a in r],
+                                   for x in r[a]["avis"]}} for a in LECTRICES if a in r],
             "stratege": {k: r["stratege"][k] for k in ("lecture_du_marche", "pourquoi_pas_plus")}, "trades": t,
-            "noms": {k: m.nom for k, m in MARCHES.items()}}
+            "noms": {k: MARCHES[k].nom for k in CODES_LABO}}
 
 
 if __name__ == "__main__":
-    base, reg = Base(), charger()
+    base, reg = Base(DONNEES / "essaim.db"), charger()
     etude = json.loads((ICI / "resultats.json").read_text(encoding="utf-8"))
     d = {"extraits": extraits(base), "conseil": conseil(base, int(sys.argv[1]) if len(sys.argv) > 1 else None),
          "mois": etude["mois"], "periodes": etude["periodes"], "mois_positifs": etude["mois_positifs"],

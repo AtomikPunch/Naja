@@ -181,9 +181,9 @@ def test_trade_sain_accepte(reglages):
 
 @pytest.mark.parametrize("cas,mot", [
     (dict(compte={"arret": "arrêt total"}), "arrêt total"), (dict(compte={"calendrier_ok": False}), "calendrier"),
-    (dict(compte={"trades_jour": 6}), "nombre maximal"),
+    (dict(compte={"trades_jour": 12}), "nombre maximal"),
     (dict(p=prop(conviction=54)), "conviction"), (dict(ouverts=[pos("OR", -1)]), "déjà ouverte"),
-    (dict(ouverts=[pos("ARGENT", 1)]), "jumeau"), (dict(ouverts=[pos("BTC", 1, 50)]), "risque total"),
+    (dict(ouverts=[pos("ARGENT", 1)]), "jumeau"), (dict(ouverts=[pos("BTC", 1, 115)]), "risque total"),
     (dict(instant=T0 + 4 * 86400), "fermé"),
     (dict(p=prop(marche="ETH", horizon="intraday", stop_atr=1), fiche={"prix": 1387, "atr_h1": 16, "atr_j1": 110}), "frais"),
     (dict(p=prop(marche="BTC"), fiche={"prix": 45000, "atr_h1": 600, "atr_j1": 300}), "frais"),
@@ -200,10 +200,10 @@ def test_trop_de_paris_sur_le_dollar(reglages):
     assert juger(reglages, ouverts=o[:1]) is None
 
 
-def test_quatre_positions_possibles_pas_cinq(reglages):
-    o = [pos("EURUSD", 1), pos("NASDAQ", 1), pos("BTC", -1)]
+def test_huit_positions_possibles_pas_neuf(reglages):
+    o = [pos("EURUSD", 1), pos("NASDAQ", 1), pos("BTC", -1), pos("CUIVRE", 1), pos("GAZ", 1), pos("DAX", 1), pos("TSLA", -1)]
     assert juger(reglages, p=prop(sens="vente"), ouverts=o) is None
-    assert "trop de positions" in juger(reglages, p=prop(sens="vente"), ouverts=o + [pos("USDJPY", 1)])
+    assert "trop de positions" in juger(reglages, p=prop(sens="vente"), ouverts=o + [pos("EURGBP", 1)])
 
 
 def test_intraday_ferme_avant_une_annonce_rouge(reglages):
@@ -580,17 +580,19 @@ def changement(agent="news", texte="Fais mieux."):
     return {"agent": agent, "nouvelle_consigne": texte, "raison": "r", "effet_attendu": "e"}
 
 
-def test_coach_bloque_sans_preuves(base, reglages):
-    t = coach.appliquer(base, arene.Arene(base, reglages), [changement(), changement("stratege")])
-    assert [x["applique"] for x in t] == [False, False] and agents.consigne(base, "news") == (0, "")
+def test_coach_sans_preuves(base, reglages):
+    """Sans résultat : une stratège ne bouge pas, une lectrice passe par un duel et sa consigne officielle reste."""
+    t = coach.appliquer(base, arene.Arene(base, reglages), [changement(), changement("suiveuse")])
+    assert [x["applique"] for x in t] == [True, False] and "duel" in t[0]["motif"] and "0 paris" in t[1]["motif"]
+    assert agents.consigne(base, "news") == (0, "") and base.un("SELECT agent, texte FROM duels") == {"agent": "news", "texte": "Fais mieux."}
 
 
 def test_coach_versionne_et_limite(base, reglages, monkeypatch):
-    monkeypatch.setattr(coach, "preuves", lambda *a: (99, 30))
-    t = coach.appliquer(base, arene.Arene(base, reglages), [changement(texte="x" * 5000), changement(), changement("avocat")])
-    assert len(t) == 1 and t[0]["applique"]             # même agent deux fois : un seul ; troisième ignoré
-    v, texte = agents.consigne(base, "news")
-    assert v == 1 and len(texte) == coach.LONGUEUR_MAX and "version 1" in agents.systeme(base, "news")[1]
+    monkeypatch.setattr(coach, "preuves", lambda *a: (99, 10))
+    t = coach.appliquer(base, arene.Arene(base, reglages), [changement("suiveuse", "x" * 5000), changement("suiveuse"), changement("coach")])
+    assert len(t) == 1 and t[0]["applique"]             # même agent deux fois : un seul ; la coach ne se change pas elle-même
+    v, texte = agents.consigne(base, "suiveuse")
+    assert v == 1 and len(texte) == coach.LONGUEUR_MAX and "version 1" in agents.systeme(base, "suiveuse")[1]
 
 
 def test_retour_arriere_automatique(base, reglages, monkeypatch):
@@ -603,14 +605,14 @@ def test_retour_arriere_automatique(base, reglages, monkeypatch):
 
 
 def test_retour_arriere_de_la_stratege(base, reglages, monkeypatch):
-    coach.ecrire_consigne(base, "stratege", "nouvelle", "r", "coach")
+    base.ecrire("INSERT INTO consignes VALUES (NULL,'suiveuse',1,?,'nouvelle','r','coach')", T0 + 25 * 86400)
     a = arene.Arene(base, reglages)
-    lot = [{"ts": T0 + i * 86400, "r": 0.0, "version": int(i >= 25), "ecart": (0.3 if i < 25 else -0.3) + 0.1 * (i % 2)}
-           for i in range(50)]
+    lot = [{"id": i, "ts": T0 + i * 86400, "r": 0.0, "ecart": (0.3 if i < 25 else -0.3) + 0.1 * (i % 2)} for i in range(50)]
+    base.ecrire_lot("INSERT INTO details (trade, auteurs) VALUES (?, '[\"suiveuse\"]')", [(i,) for i in range(50)])
     monkeypatch.setattr(a, "paires", lambda genre="reel", instant=None: lot[:40])
     assert coach.retours_arriere(base, a) == []          # 15 trades seulement depuis le changement
     monkeypatch.setattr(a, "paires", lambda genre="reel", instant=None: lot)
-    assert coach.retours_arriere(base, a) and agents.consigne(base, "stratege") == (2, "")
+    assert coach.retours_arriere(base, a) and agents.consigne(base, "suiveuse") == (2, "")
 
 
 def test_noter_ne_leve_jamais(base, monkeypatch):
@@ -648,31 +650,80 @@ def test_schemas_complets():
 
 
 # --- conseil complet, avec un faux Claude ------------------------------------------------------------
+def conforme(schema, x, ou="réponse"):
+    """Petit contrôle du format imposé : le vrai Claude ne peut pas répondre autrement."""
+    genre = schema["type"]
+    if genre == "object":
+        assert set(x) == set(schema["properties"]), ou
+        for k, v in x.items():
+            conforme(schema["properties"][k], v, f"{ou}.{k}")
+    elif genre == "array":
+        assert isinstance(x, list) and len(x) <= schema.get("maxItems", 10**9), ou
+        for v in x:
+            conforme(schema["items"], v, ou)
+    elif genre == "string":
+        assert isinstance(x, str) and x in schema.get("enum", [x]), (ou, x)
+    elif genre == "boolean":
+        assert isinstance(x, bool), ou
+    else:
+        assert isinstance(x, (int, float)) and schema.get("minimum", x) <= x <= schema.get("maximum", x), (ou, x)
+
+
 class FauxClaude:
-    def __init__(self, base, proposition, garder=True, muet=()):
-        self.base, self.p, self.garder, self.muet = base, proposition, garder, muet
+    """Répond au bon format à la place de chaque agent."""
+
+    def __init__(self, base, proposition, votes=(True, True, True), muet=(), chance=50, urgence=False):
+        self.base, self.p, self.votes, self.muet, self.chance, self.urgence = base, proposition, votes, muet, chance, urgence
+        self.recus: list[tuple[str, str, str]] = []
 
     def empechement(self):
         return None
 
-    def demander(self, agent, systeme, message, schema, delai=300):
+    def demander(self, agent, systeme, message, schema, delai=300, essais=1, au_depart=None):
+        self.recus.append((agent, systeme, message))
+        if au_depart:
+            au_depart()
         if agent in self.muet:
             raise claude.ClaudeIndisponible("muet")
-        if agent == "stratege":
-            return {"lecture_du_marche": "l", "propositions": [self.p], "fermetures": [{"numero": 999, "raison": "?"}],
-                    "pourquoi_pas_plus": ""}
-        if agent == "avocat":
-            return {"verdicts": [{"numero": 1, "garder": self.garder, "objection": "bof", "proba_succes": 40}]}
-        return {"synthese": "s", "faits": [], "scenarios": [], "humeur": "calme",
-                "avis": [{"marche": "OR", "score": 30, "confiance": 50, "pourquoi": "p"},
-                         {"marche": "OR", "score": -90, "confiance": 50, "pourquoi": "doublon"}]}
+        r = self.repondre(agent, message, schema)
+        conforme(schema, r, agent)
+        return r
+
+    def repondre(self, agent, message, schema):
+        champs = schema["properties"]
+        if agent in agents.STRATEGES:
+            return {"lecture_du_marche": "l", "propositions": [self.p] if agent == "suiveuse" else [], "pourquoi_pas_plus": ""}
+        if agent in agents.JUGES:
+            return {"verdicts": [{"numero": 1, "garder": self.votes[agents.JUGES.index(agent)], "proba_succes": self.chance, "motif": "bof"}]}
+        propres = {
+            "gestion": {"fermetures": [{"numero": 999, "raison": "?"}], "surveillance": "s"},
+            "avocat": {"objections": [{"numero": 1, "objection": "déjà dans le prix", "gravite": 40}]},
+            "greffiere": {"note": "On attend l'emploi.", "alertes": [
+                {"marche": "OR", "franchit": "vers le haut", "niveau": 3800, "raison": "r"},
+                {"marche": "OR", "franchit": "vers le bas", "niveau": 3799, "raison": "déjà franchi"}]},
+            "sentinelle": {"urgence": self.urgence, "marches": [], "raison": "r"},
+            "legiste": {"cause": "hasard", "lecon": "rien à changer", "recit": "r"},
+            "coach": {"bilan": "b", "ce_qui_marche": "m", "ce_qui_ne_marche_pas": "n", "cahier": "Ne pas entrer au plus bas (2 cas).",
+                      "changements": [changement("sp_metaux", "Regarde d'abord le dollar.")], "idees_code": [], "reponses_idees": []}}
+        if agent in propres:
+            return propres[agent]
+        avis = [{"marche": "OR", "score": 30, "confiance": 50, "pourquoi": "p"}, {"marche": "OR", "score": -90, "confiance": 50, "pourquoi": "doublon"}]
+        codes = champs["avis"]["items"]["properties"]["marche"]["enum"]
+        simple = {"synthese": "s", "faits": [], "scenarios": [], "humeur": "calme", "ambiance": "protection", "changerait_d_avis_si": "x",
+                  "ce_qui_a_change": "rien", "argument_contraire": "a", "avis": [a for a in avis if a["marche"] in codes],
+                  "messages": [{"pour": "sp_metaux", "texte": f"question de {agent}"}] if agent == "sp_crypto" else [],
+                  "reponses": [{"numero": int(n), "reponse": "bonne remarque"} for n in re.findall(r"numéro (\d+), de", message)]}
+        return {k: simple[k] for k in champs}
 
 
 @pytest.fixture
 def orchestre(base, reglages, monkeypatch):
+    from essaim import analyses, arene
     from essaim import orchestre as o
-    monkeypatch.setattr(o, "maintenant", lambda: T0)
-    monkeypatch.setattr(agents, "maintenant", lambda: T0)
+    for m in (o, agents, arene):         # arene aussi : sinon le faux pari expire avec la vraie date
+        monkeypatch.setattr(m, "maintenant", lambda: T0)
+    monkeypatch.setattr(analyses, "passe", lambda *a: {})
+    monkeypatch.setattr(analyses, "positions_fonds", lambda *a: {})
     x = o.Orchestre(base, reglages)
     base.fixer_meta("sources_calendrier", {"ts": T0 - 60, "bilan": {}})
     base.ecrire("INSERT INTO evenements VALUES ('z',?,'USD','Discours','Low','','')", T0 + 86400)
@@ -680,19 +731,21 @@ def orchestre(base, reglages, monkeypatch):
     return x
 
 
-@pytest.mark.parametrize("garder,muet,genre,refus", [
-    (True, (), "reel", None), (False, (), "fantome", "avocat"), (True, ("avocat",), "fantome", "absent")])
-def test_conseil_complet(orchestre, garder, muet, genre, refus):
-    orchestre.claude = FauxClaude(orchestre.base, prop(), garder, muet)
+@pytest.mark.parametrize("votes,muet,genre,refus", [
+    ((True, True, False), (), "reel", None), ((True, False, False), (), "fantome", "jury : 1 voix"),
+    ((True, True, True), ("avocat",), "fantome", "absent"), ((True, True, True), ("juge_preuves", "juge_moment"), "fantome", "jury : moins de deux")])
+def test_conseil_complet(orchestre, votes, muet, genre, refus):
+    orchestre.claude = FauxClaude(orchestre.base, prop(j_ai_tort_si="x"), votes, muet)
     r = orchestre.conseil("test")
     t = orchestre.base.un("SELECT * FROM trades")
     assert r["etat"] == "terminé" and t["genre"] == genre and (t["refus"] or "").startswith(refus or "")
     assert t["risque_eur"] == 15.0
-    assert orchestre.base.un("SELECT COUNT(*) AS n FROM avis")["n"] == 4      # un avis par agent, doublon ignoré
+    n = len(agents.LECTEURS) + 1                 # seule la spécialiste des métaux a un marché ouvert, donc pas de débat
+    assert orchestre.base.un("SELECT COUNT(*) AS n FROM avis")["n"] == n     # un avis par agent, doublon ignoré
 
 
 def test_conseil_sans_lecteurs_ne_trade_pas(orchestre):
-    orchestre.claude = FauxClaude(orchestre.base, prop(), muet=("news", "sentiment"))
+    orchestre.claude = FauxClaude(orchestre.base, prop(j_ai_tort_si="x"), muet=("news", "sentiment", "banques", "monde", "positions"))
     assert orchestre.conseil("test")["etat"] == "interrompu"
     assert orchestre.base.un("SELECT COUNT(*) AS n FROM trades")["n"] == 0
 

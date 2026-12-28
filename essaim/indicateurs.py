@@ -66,7 +66,7 @@ def fiche(base: Base, code: str, instant: int | None = None) -> dict | None:
     """Tout ce que le technicien voit d'un marché. None si les données manquent ou sont trop vieilles."""
     instant = instant or maintenant()
     b = prix.bougies(base, code, instant - 12 * 86400, instant)
-    if len(b) < 600:
+    if len(b) < (300 if MARCHES[code].famille in ("action", "europe") else 600):      # ces bourses n'ouvrent que le jour
         return None
     h1 = prix.regrouper(b, 3600)
     if b.index[-1] + prix.PAS < h1.index[-1] + 3600:

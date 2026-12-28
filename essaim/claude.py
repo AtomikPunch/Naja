@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -21,9 +22,14 @@ from .temps import debut_jour, maintenant
 
 PAUSE_LIMITE = 1800
 PAUSE_ERREUR = 300
+FENETRE_QUOTA = 5 * 3600     # le quota de l'abonnement se recharge par tranches de cinq heures
+PAUSE_CONNEXION = 120        # déconnecté : on réessaie souvent, la reprise est automatique dès que tu es reconnecté
+ECHECS_MAX = 6               # les agents travaillent en parallèle : une seule coupure peut en toucher plusieurs
+CONNEXION = "Claude est déconnecté : ouvre un terminal, tape « claude » puis « /login ». La reprise est automatique"
 _LIMITE = re.compile(r"(hit|reached) your\b.{0,40}\blimit|(usage|session|weekly|rate|spend|credit|5-hour)[ -]?limit|"
                      r"limit reached|out of (extra )?usage|too many requests|\b429\b", re.I)
 _PAS_LIMITE = re.compile(r"not your usage limit", re.I)       # serveurs chargés : simple erreur passagère
+_DECONNECTE = re.compile(r"failed to authenticate|oauth|not logged in|please run /login|invalid api key|\b401\b", re.I)
 
 
 class ClaudeIndisponible(RuntimeError):
@@ -53,6 +59,7 @@ class Claude:
         self.base, self.reglages = base, reglages
         self.exe = shutil.which("claude")
         self._vivants: set[subprocess.Popen] = set()
+        self._places, self._verrou = threading.Semaphore(reglages.parallele_max), threading.Lock()
 
     # --- disponibilité -----------------------------------------------------------------------
     def appels_du_jour(self) -> int:
@@ -65,7 +72,7 @@ class Claude:
         if not self.exe:
             return "commande claude introuvable"
         if self.pause_jusqua() > maintenant():
-            return "en pause (quota ou erreur), reprise automatique"
+            return CONNEXION if self.base.meta("claude_deconnecte") else "en pause (quota ou erreur), reprise automatique"
         if self.appels_du_jour() >= self.reglages.appels_max_jour:
             return "plafond d'appels du jour atteint"
         return None
@@ -95,11 +102,26 @@ class Claude:
             _tuer(p)
 
     # --- appel -------------------------------------------------------------------------------
-    def demander(self, agent: str, systeme: str, message: str, schema: dict, delai: int = 300) -> dict:
-        motif = self.empechement()
-        if motif:
-            raise ClaudeIndisponible(motif)
-        modele = self.reglages.modeles[agent]
+    def demander(self, agent: str, systeme: str, message: str, schema: dict, delai: int = 300, essais: int = 1,
+                 au_depart=None) -> dict:
+        """Pose une question à un agent. Attend une place libre (parallele_max), puis appelle `au_depart`. Avec
+        essais=2, une erreur passagère a droit à une seconde chance ; un quota ou une déconnexion, non."""
+        with self._places:
+            for reste in range(essais - 1, -1, -1):
+                motif = self.empechement()
+                if motif:
+                    raise ClaudeIndisponible(motif)
+                if au_depart:
+                    au_depart()
+                try:
+                    return self._appeler(agent, systeme, message, schema, delai)
+                except ClaudeIndisponible as e:
+                    if not reste or _LIMITE.search(str(e)) or _DECONNECTE.search(str(e)):
+                        raise
+        raise ClaudeIndisponible("aucun essai demandé")
+
+    def _appeler(self, agent: str, systeme: str, message: str, schema: dict, delai: int) -> dict:
+        modele = self.reglages.modele(agent)
         debut, d, erreur = time.time(), {}, None
         with tempfile.TemporaryDirectory(prefix="essaim_", ignore_cleanup_errors=True) as dossier:
             fichier = Path(dossier) / "systeme.txt"
@@ -133,17 +155,33 @@ class Claude:
             self._echec(erreur)
             raise ClaudeIndisponible(erreur)
         self.base.fixer_meta("claude_echecs", 0)
+        if self.base.meta("claude_deconnecte"):
+            self.base.fixer_meta("claude_deconnecte", False)
+            self.base.noter("Claude est reconnecté, les agents reprennent")
         return d["structured_output"]
 
     def _echec(self, erreur: str) -> None:
-        """Quota atteint : longue pause. Autre erreur : pause seulement après 3 échecs de suite."""
-        if _LIMITE.search(erreur) and not _PAS_LIMITE.search(erreur):
-            self.base.fixer_meta("claude_pause", maintenant() + PAUSE_LIMITE)
-            self.base.noter(f"Quota Claude atteint, pause de 30 min. Positions toujours suivies. ({erreur})",
-                            "attention")
-            return
-        n = int(self.base.meta("claude_echecs", 0)) + 1
-        self.base.fixer_meta("claude_echecs", n)
-        if n >= 3:
-            self.base.fixer_meta("claude_pause", maintenant() + PAUSE_ERREUR)
-            self.base.fixer_meta("claude_echecs", 0)
+        """Quota atteint : longue pause. Déconnecté : courte pause. Autre erreur : pause après plusieurs échecs de suite.
+        Plusieurs agents peuvent échouer en même temps : on ne note qu'une fois la même panne."""
+        with self._verrou:
+            deja = self.pause_jusqua() > maintenant()
+            if _DECONNECTE.search(erreur):
+                self.base.fixer_meta("claude_pause", maintenant() + PAUSE_CONNEXION)
+                if not self.base.meta("claude_deconnecte"):
+                    self.base.fixer_meta("claude_deconnecte", True)
+                    self.base.noter(f"{CONNEXION}. ({erreur})", "attention")
+                return
+            if _LIMITE.search(erreur) and not _PAS_LIMITE.search(erreur):
+                self.base.fixer_meta("claude_pause", maintenant() + PAUSE_LIMITE)
+                quotas = self.base.meta("quotas") or []
+                if not quotas or maintenant() - quotas[-1] > FENETRE_QUOTA:        # la même panne, vue par plusieurs agents, compte une fois
+                    self.base.fixer_meta("quotas", [*quotas[-20:], maintenant()])
+                if not deja:
+                    self.base.noter(f"Quota Claude atteint, pause de 30 min. Positions toujours suivies. ({erreur})",
+                                    "attention")
+                return
+            n = int(self.base.meta("claude_echecs", 0)) + 1
+            self.base.fixer_meta("claude_echecs", 0 if n >= ECHECS_MAX else n)
+            if n >= ECHECS_MAX:
+                self.base.fixer_meta("claude_pause", maintenant() + PAUSE_ERREUR)
+                self.base.noter(f"Claude ne répond pas bien, pause de 5 min. ({erreur})", "attention")

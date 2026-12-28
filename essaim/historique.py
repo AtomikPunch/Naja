@@ -20,7 +20,7 @@ import requests
 
 from . import prix
 from .base import Base
-from .config import DONNEES, MARCHES
+from .config import CODES_LABO, DONNEES, MARCHES
 from .temps import maintenant
 
 DOSSIER = DONNEES / "historique"
@@ -186,7 +186,7 @@ DUREE_CACHE, GARDER = 1800, 4
 
 
 def pret() -> list[str]:
-    return [c for c in MARCHES if (DOSSIER / f"{c}.npz").exists()]
+    return [c for c in CODES_LABO if (DOSSIER / f"{c}.npz").exists()]
 
 
 def charger(code: str, base: Base | None = None) -> Serie:
@@ -234,7 +234,11 @@ EXTERNES = {
 }
 PEURS = {"vix": "Peur des actions US (VIX)", "crypto": "Peur et avidité crypto (depuis 2018)"}
 COT = {"EURUSD": "099741", "GBPUSD": "096742", "USDJPY": "097741", "OR": "088691", "ARGENT": "084691", "NASDAQ": "209742",
-       "BTC": "133741", "ETH": "146021"}
+       "BTC": "133741", "ETH": "146021",
+       "AUDUSD": "232741", "NZDUSD": "112741", "USDCAD": "090741", "USDCHF": "092741", "CUIVRE": "085692", "PLATINE": "076651",
+       "PETROLE": "067651", "GAZ": "023651", "SP500": "13874A", "RUSSELL": "239742", "NIKKEI": "240743", "OBLIG": "043602",
+       "XRP": "176740"}
+COT_INVERSE = {"USDJPY", "USDCAD", "USDCHF"}       # contrats cotés dans l'autre sens que notre marché
 FERMETURES_US = [("2013-10-01", "2013-10-26"), ("2018-12-22", "2019-03-09"), ("2025-10-01", "2025-12-31")]
 ANNONCES = {
     "emploi_us": "Emploi américain (NFP)", "cpi_us": "Inflation américaine (CPI)", "ppi_us": "Prix à la production US (PPI)",
@@ -310,7 +314,7 @@ def peur(cle: str) -> tuple[np.ndarray, np.ndarray]:
 
 def fonds(code: str) -> tuple[np.ndarray, np.ndarray]:
     """Position nette des grands spéculateurs (rapport COT de la CFTC), en % des contrats ouverts. Photo du mardi,
-    publiée le vendredi : on ne s'en sert qu'à partir du lundi soir. Pour USDJPY le signe est retourné (contrat sur le yen)."""
+    publiée le vendredi : on ne s'en sert qu'à partir du lundi soir. Signe retourné quand le contrat porte sur l'autre devise (COT_INVERSE)."""
     def web():
         r = requests.get("https://publicreporting.cftc.gov/resource/6dca-aqww.json", timeout=60, params={
             "$select": "report_date_as_yyyy_mm_dd as jour,noncomm_positions_long_all as achat,"
@@ -329,7 +333,7 @@ def fonds(code: str) -> tuple[np.ndarray, np.ndarray]:
         for a, z in FERMETURES_US:                  # administration fermée : rapports publiés avec des semaines de retard
             garde &= ~((j >= a) & (j <= z))
         t = _connu(j + pd.Timedelta(days=6), "new_york", 17.0)
-        return t[garde], (v * (-1 if code == "USDJPY" else 1))[garde]
+        return t[garde], (v * (-1 if code in COT_INVERSE else 1))[garde]
     return _garder("fonds_" + code, lire, 24 * 3600)
 
 
@@ -363,6 +367,6 @@ def rang(v: np.ndarray, n: int) -> np.ndarray:
 if __name__ == "__main__":
     import sys
     from .temps import texte
-    for c in sys.argv[1:] or MARCHES:
+    for c in sys.argv[1:] or CODES_LABO:
         b = construire(c)
         print({**b, "debut": texte(b["debut"], fmt="%d/%m/%Y"), "fin": texte(b["fin"], fmt="%d/%m/%Y %H:%M")}, flush=True)

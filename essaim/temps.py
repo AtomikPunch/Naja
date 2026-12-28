@@ -57,6 +57,11 @@ def est_ouvert(code: str, ts: int) -> bool:
     j, h = d.weekday(), d.time()
     if j == 5:
         return False
+    if famille == "action":
+        return j < 5 and heure(9, 30) <= h < heure(16, 0)
+    if famille == "europe":
+        p = en_date(ts)
+        return p.weekday() < 5 and heure(9, 0) <= p.time() < heure(17, 30)
     ouverture = heure(17, 0) if famille == "forex" else heure(18, 0)
     if j == 6:
         return h >= ouverture
@@ -65,6 +70,17 @@ def est_ouvert(code: str, ts: int) -> bool:
     if famille != "forex" and heure(17, 0) <= h < heure(18, 0):
         return False
     return True
+
+
+def fin_de_seance(code: str, ts: int) -> int | None:
+    """Fermeture du jour pour les marchés qui ferment vraiment (bourses, actions). None pour ceux qui tournent la nuit."""
+    famille = MARCHES[code].famille
+    if famille == "europe":
+        return a_l_heure(ts, heure(17, 30))
+    if famille == "action":
+        d = datetime.fromtimestamp(ts, NEW_YORK)
+        return int(datetime(d.year, d.month, d.day, 16, tzinfo=NEW_YORK).timestamp())
+    return None
 
 
 def nuits(entree: int, sortie: int) -> int:

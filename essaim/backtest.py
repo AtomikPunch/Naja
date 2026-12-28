@@ -19,7 +19,7 @@ import numpy as np
 from . import historique as H
 from . import strategies as S
 from .arene import statistiques
-from .config import MARCHES
+from .config import CODES_LABO, MARCHES
 
 COFFRE = 1672531200                 # 1er janvier 2023, 0 h UTC
 UTS = {"15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1j": 86400}
@@ -82,7 +82,7 @@ def valider(x) -> dict:
     """Réglages complets et sûrs, ou Invalide avec une explication simple."""
     if not isinstance(x, dict):
         raise Invalide("Réglages illisibles.")
-    if x.get("marche") not in MARCHES:
+    if x.get("marche") not in CODES_LABO:
         raise Invalide("Marché inconnu.")
     e = x.get("entree") if isinstance(x.get("entree"), dict) else {}
     if e.get("type") not in S.ENTREES:

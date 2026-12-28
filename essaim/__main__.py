@@ -10,7 +10,7 @@ import traceback
 import webbrowser
 
 from .base import Base
-from .config import charger
+from .config import CODES_LABO, DONNEES, charger
 from .orchestre import Orchestre
 from .serveur import fabriquer
 from .temps import maintenant, texte
@@ -49,7 +49,7 @@ def labo_seul(base: Base, serveur, adresse: str, navigateur: bool) -> int:
     def rafraichir():
         while True:
             try:
-                prix.mettre_a_jour(base)
+                prix.mettre_a_jour(base, CODES_LABO)
             except Exception as e:  # noqa: BLE001
                 print(f"Prix récents indisponibles ({type(e).__name__}), l'historique suffit.", flush=True)
             time.sleep(900)
@@ -75,7 +75,7 @@ def main() -> int:
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="essaim", description="Essaim d'agents Claude, trading en argent fictif")
-    p.add_argument("--mode", choices=["max", "normal", "eco"], help="consommation de Claude")
+    p.add_argument("--mode", choices=["mega", "max", "normal", "eco"], help="consommation de Claude")
     p.add_argument("--conseil", action="store_true", help="réunit un seul conseil puis s'arrête")
     p.add_argument("--etat", action="store_true", help="affiche l'état et s'arrête")
     p.add_argument("--reprendre", action="store_true", help="relance le labo après un arrêt pour perte totale")
@@ -84,7 +84,8 @@ def main() -> int:
     p.add_argument("--sans-navigateur", action="store_true")
     a = p.parse_args()
 
-    reglages, base = charger(mode=a.mode), Base()
+    reglages = charger(mode=a.mode)
+    base = Base(reglages.chemin_base)
     if a.etat:
         montrer_etat(base, Orchestre(base, reglages, demarrer=False))
         return 0
@@ -100,7 +101,9 @@ def main() -> int:
         return 1
     if a.labo:
         return labo_seul(base, serveur, f"http://127.0.0.1:{reglages.port}/labo", not a.sans_navigateur)
-    o = Orchestre(base, reglages, avec_claude=not a.sans_claude)
+    ancienne = DONNEES / "essaim.db"           # la saison 1 : ses derniers paris sont suivis jusqu'au bout
+    archive = Base(ancienne) if reglages.saison > 1 and ancienne.exists() else None
+    o = Orchestre(base, reglages, avec_claude=not a.sans_claude, archive=archive)
     if a.conseil:
         o.collecter()
         o.attendre_collecte()

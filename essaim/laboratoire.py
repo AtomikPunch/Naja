@@ -26,7 +26,7 @@ from .agents import REGLES
 from .arene import statistiques
 from .base import Base
 from .claude import Claude, ClaudeIndisponible
-from .config import DONNEES, MARCHES, Reglages
+from .config import CODES_LABO, DONNEES, MARCHES, Reglages
 from .temps import est_ouvert, maintenant, texte
 
 SCHEMA = """
@@ -93,7 +93,7 @@ class Laboratoire:
         return {"entrees": [fiche(e) for e in S.ENTREES.values()], "filtres": [fiche(f) for f in S.FILTRES.values()],
                 "sortie": B.SORTIE, "general": B.GENERAL, "uts": B.NOMS_UT, "coffre": B.COFFRE, "sorties": {k: v[0] for k, v in SORTIES.items()},
                 "marches": [{"code": c, "nom": m.nom, "decimales": m.decimales, "pret": c in prets,
-                             "debut": 2019 if c == "NASDAQ" else 2017 if m.famille == "crypto" else 2010} for c, m in MARCHES.items()],
+                             "debut": 2019 if c == "NASDAQ" else 2017 if m.famille == "crypto" else 2010} for c, m in ((c, MARCHES[c]) for c in CODES_LABO)],
                 "essais": self.nombre(), "places": [{"cle": k, "nom": v[0], "zone": H.ZONES[v[1]], "ouvre": v[2], "ferme": v[3]}
                                                      for k, v in S.PLACES.items()], "durees": list(DUREES)}
 
@@ -261,9 +261,9 @@ class Laboratoire:
         lot = [{"nom": v[0], "valeur": _f(H.au_moment(*H.externe(k), t)[0]), "jour": _f(H.au_moment(*S.elan_externe(k, 1), t)[0]),
                 "semaine": _f(H.au_moment(*S.elan_externe(k, 5), t)[0]), "ts": _dernier(H.externe(k)[0], t[0])} for k, v in H.EXTERNES.items()]
         peur = [{"nom": n, "valeur": _f(H.au_moment(*H.peur(k), t)[0]), "rang": _f(H.rang(H.peur(k)[1], 250)[-1])} for k, n in H.PEURS.items() if len(H.peur(k)[1])]
-        fonds = [{"nom": MARCHES[c].nom, "net": _f(H.fonds(c)[1][-1]), "rang": _f(H.rang(H.fonds(c)[1], 156)[-1])} for c in MARCHES if len(H.fonds(c)[1]) > 60]
+        fonds = [{"nom": MARCHES[c].nom, "net": _f(H.fonds(c)[1][-1]), "rang": _f(H.rang(H.fonds(c)[1], 156)[-1])} for c in CODES_LABO if len(H.fonds(c)[1]) > 60]
         return {"instant": int(t[0]), "barometres": lot, "peur": peur, "fonds": fonds,
-                "ouverts": {c: est_ouvert(c, int(t[0])) for c in MARCHES},
+                "ouverts": {c: est_ouvert(c, int(t[0])) for c in CODES_LABO},
                 "annonces": self.base.lire("SELECT ts, devise, titre, impact, prevision, precedent FROM evenements WHERE ts>=? AND "
                                            "impact='High' ORDER BY ts LIMIT 12", int(t[0]) - 3600),
                 "lecture": self._texte("lecture")}
@@ -383,7 +383,7 @@ class Laboratoire:
             "reglages_voisins": [court(q) for q in r["voisins"]], "examen_2023_a_aujourd_hui": _examen_court(garde["examen"]),
             "reglages_possibles": {"entree.p": [_spec(q) for q in e["reglages"]], "sortie": [_spec(q) for q in B.SORTIE],
                                    "filtres": {k: [_spec(q) for q in f["reglages"]] for k, f in S.FILTRES.items()},
-                                   "ut": list(e["uts"]), "marche": list(MARCHES), "autres_strategies": {k: q["nom"] for k, q in S.ENTREES.items()}}}
+                                   "ut": list(e["uts"]), "marche": CODES_LABO, "autres_strategies": {k: q["nom"] for k, q in S.ENTREES.items()}}}
         a = self._demander(ROLE_STRATEGIE, dossier, SCHEMA_AVIS)
         if a["verdict"] == "essayer_en_fictif" and not (r["verdict"] == "candidate" and garde["examen"] and json.loads(garde["examen"])["verdict"] == "reussi"):
             a["verdict"] = "retravailler"               # l'IA ne peut pas valider ce que les contrôles refusent

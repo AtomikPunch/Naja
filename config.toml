@@ -4,44 +4,52 @@
 capital_total = 10000      # euros fictifs
 part_socle = 0.80          # poche long terme ; le reste va au labo (agents Claude)
 objectif_jour = 10         # euros par jour visés
-mode = "max"               # "max", "normal" ou "eco" : voir [modes]
+mode = "mega"              # "mega", "max", "normal" ou "eco" : voir [modes]
+saison = 2                 # chaque grand changement du système ouvre une nouvelle saison, avec son propre compte
+parallele_max = 8          # agents qui travaillent en même temps (environ 300 Mo de mémoire chacun)
 port = 8777                # tableau de bord sur http://127.0.0.1:8777
 empecher_veille = true     # garde le PC éveillé tant que l'Essaim tourne
 
 # Minutes entre deux conseils d'agents, et plafond d'appels à Claude par jour (garde-fou).
+# Un grand conseil demande environ 32 appels et dure deux à trois minutes (mesuré le 18/12/2026).
+[modes.mega]
+minutes_conseil = 40       # quota Claude doublé jusqu'au 04/01/2027 à 1 h (Paris) : remettre 45 ensuite
+appels_max_jour = 1300
 [modes.max]
-minutes_conseil = 20
-appels_max_jour = 500
+minutes_conseil = 60
+appels_max_jour = 1000
 [modes.normal]
-minutes_conseil = 45
-appels_max_jour = 220
+minutes_conseil = 120
+appels_max_jour = 600
 [modes.eco]
-minutes_conseil = 150
-appels_max_jour = 70
+minutes_conseil = 240
+appels_max_jour = 220
 
 [horaires]                 # heure de Paris
 debut = "08:00"
 fin = "21:45"
 minutes_conseil_weekend = 120   # le week-end, seules les cryptos sont ouvertes
-heure_coach = "22:15"
+heures_coach = ["13:00", "22:15"]   # la revue de midi corrige la méthode, celle du soir relit la journée
+minutes_ronde = 10              # la sentinelle lit les nouveaux titres entre deux conseils (0 = jamais)
 
-# Modèle de chaque agent : haiku (léger), sonnet (équilibré), opus (le plus fort des trois)
+# Modèle par étage : haiku (léger), sonnet (équilibré), opus (le plus fort des trois). Une ligne au nom d'un agent
+# (par exemple sp_crypto = "opus") passe avant celle de son étage.
 [modeles]
-sentiment = "sonnet"
-news = "sonnet"
-annonces = "sonnet"
-technicien = "sonnet"
-stratege = "opus"
-avocat = "opus"
+lecture = "sonnet"
+specialistes = "sonnet"
+strategie = "opus"
+controle = "opus"
+memoire = "sonnet"
+sentinelle = "haiku"
 coach = "opus"
 analyste = "opus"            # relit tes backtests, seulement quand tu cliques
 
 # Garde-fous du labo. Le coach n'a PAS le droit d'y toucher.
 [risque]
 risque_par_trade = 0.0075       # 0,75 % du labo perdu au maximum si le stop est touché
-risque_ouvert_max = 0.032       # somme des risques ouverts : quatre paris, avec une petite marge
-positions_max = 4
-trades_max_jour = 6
+risque_ouvert_max = 0.062       # somme des risques ouverts : huit paris, avec une petite marge
+positions_max = 8
+trades_max_jour = 12
 meme_sens_dollar_max = 2        # pas plus de 2 paris dans le même sens sur le dollar
 perte_jour_max = 0.03           # au-delà : plus de nouveau trade jusqu'à demain, même si ça remonte
 perte_semaine_max = 0.06

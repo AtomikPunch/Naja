@@ -90,7 +90,8 @@ def _mesurer_ecart(base: Base, code: str, ts: int, ancien: str, nouveau: str, re
     if len(x) < 5:
         return
     facteur = float((x["n"] / x["a"]).median())
-    if not 0.9 < facteur < 1.1:
+    bas, haut = (0.6, 1.6) if MARCHES[code].famille == "energie" else (0.9, 1.1)     # le gaz d'hiver vaut 10 à 20 % de plus
+    if not bas < facteur < haut:
         base.noter(f"Écart de contrat invraisemblable pour {code} : {facteur:.3f}, ignoré", "attention")
         return
     base.ecrire("INSERT OR IGNORE INTO contrats VALUES (?,?,?,?,?)", code, ts, ancien, nouveau, facteur)
